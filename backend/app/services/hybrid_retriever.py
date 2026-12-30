@@ -1,12 +1,10 @@
-from sentence_transformers import SentenceTransformer
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Dict,List,Any
-
-embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
+from app.services.embedding_service import embed_texts
 
 async def hybrid_search(query:str,db:AsyncSession,top_k:int=4,rrf_k:int =60) ->List[Dict[str,Any]]:
-    query_vector = embedding_model.encode(query).tolist()
+    query_vector = await embed_texts(query)
     sql = text("""
     WITH semantic_search AS (
         SELECT "ID", page_content, page_number, document_id,

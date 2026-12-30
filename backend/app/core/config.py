@@ -5,8 +5,11 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 ENV_FILE_PATH =  BASE_DIR / ".env" 
 
 class Settings(BaseSettings):
+    #Server Config
     PROJECT_NAME: str = "Enterprise RAG Intelligence System"
     API_V1_STR: str = "/api/v1"
+    DB_MAX_RETRY:int = 5
+    DB_RETRY_DELAY:float = 1.0
     # DB URL
     DATABASE_URL:str = "postgresql+asyncpg://postgres:1234@localhost:5432/postgres"
     # Vector DB & Embeddings

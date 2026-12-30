@@ -38,4 +38,6 @@ async def process_query(payload:QueryRequest,db:AsyncSession = Depends(get_db)):
 @router.post("/query/stream")
 async def stream_reponse(payload:QueryRequest,db:AsyncSession = Depends(get_db)):
     chunks = await hybrid_search(payload.query,db,payload.top_k)
+    if not chunks:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,detail="No relevant context found for the query.")
     return StreamingResponse(stream_rag_response(payload.query,chunks),media_type="text/event-stream")

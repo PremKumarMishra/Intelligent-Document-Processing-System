@@ -8,7 +8,7 @@ router = APIRouter()
 
 @router.post("/upload",response_model=DocumentResponse,status_code=status.HTTP_201_CREATED)
 async def upload_file(file:UploadFile = File(...),db:AsyncSession = Depends(get_db)):
-    if not file.filename.endswith("pdf"):
+    if not file.filename or not file.filename.lower().endswith(".pdf"):
         raise  HTTPException(status.HTTP_400_BAD_REQUEST,"Invalid file type. Only PDF documents are supported.")
     content = await file.read()
     if not content:

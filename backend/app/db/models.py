@@ -7,11 +7,12 @@ from pgvector.sqlalchemy import Vector
 from typing import List
 
 class Base(DeclarativeBase):
-    pass
+    def __getitem__(self, key):
+        return getattr(self,key)
 
 class Document(Base):
     __tablename__ = "documents"
-    ID:Mapped[UUID] = mapped_column(UUID(as_uuid=True),primary_key=True,default=uuid.uuid4())
+    ID:Mapped[UUID] = mapped_column(UUID(as_uuid=True),primary_key=True,default=uuid.uuid4)
     file_name:Mapped[str] = mapped_column(String(255),nullable=False)
     file_type:Mapped[str] = mapped_column(String(255),nullable=False)
     created_at:Mapped[datetime] = mapped_column(DateTime(timezone=True),server_default=func.now())

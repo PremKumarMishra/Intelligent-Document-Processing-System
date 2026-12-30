@@ -20,7 +20,7 @@ async def extract(payload:ExtractionRequest,db:AsyncSession = Depends(get_db)):
     chunks = result.scalars().all()
     if not chunks:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,detail=f"No document chunks found for document_id: {payload.document_id}")
-    
+
     context_text = "\n\n".join([f"[Page {c['page_number']}]: {c['page_content']}" for c in chunks])
     fields_target = ", ".join(payload.fields_to_extract) if payload.fields_to_extract else "all key information and metadata"
 
@@ -36,7 +36,7 @@ async def extract(payload:ExtractionRequest,db:AsyncSession = Depends(get_db)):
         "Content-Type": "application/json"
     }
 
-    payload = {
+    llm_payload = {
         "model": settings.DEFAULT_MODEL,
         "messages": [
             {"role": "system", "content": system_prompt},
@@ -47,9 +47,11 @@ async def extract(payload:ExtractionRequest,db:AsyncSession = Depends(get_db)):
     }
 
     async with httpx.AsyncClient(timeout=45.0) as client:
-        async with client.stream("POST",settings.GROQ_BASE_URL,headers=headers,json=payload) as response:
+        async with client.stream("POST",settings.GROQ_BASE_URL,headers=headers,json=llm_payload) as response:
+            response.raise_for_status()
             if response.status_code != 200:
                 raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,detail=f"Extraction provider error: {response.text}")
+            await response.aread()
             raw_content = response.json()["choices"][0]["message"]["content"]
         try:
             extracted_data = json.loads(raw_content)

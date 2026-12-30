@@ -46,14 +46,3 @@ async def global_unhandled_exception_handler(request: Request, exc: Exception) -
             "path": str(request.url.path)
         }
     )
-
-async def global_unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
-    logger.critical(f"Unhandled Exception on {request.url.path}: {str(exc)}", exc_info=True)
-    return JSONResponse(
-        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-        content={
-            "error": "InternalServerError",
-            "message": "An unexpected error occurred. Please check server logs.",
-            "path": str(request.url.path)
-        }
-    )
