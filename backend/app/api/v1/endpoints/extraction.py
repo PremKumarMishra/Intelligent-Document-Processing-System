@@ -47,16 +47,19 @@ async def extract(payload:ExtractionRequest,db:AsyncSession = Depends(get_db)):
     }
 
     async with httpx.AsyncClient(timeout=45.0) as client:
-        async with client.stream("POST",settings.GROQ_BASE_URL,headers=headers,json=llm_payload) as response:
-            response.raise_for_status()
-            if response.status_code != 200:
-                raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,detail=f"Extraction provider error: {response.text}")
-            await response.aread()
-            raw_content = response.json()["choices"][0]["message"]["content"]
         try:
-            extracted_data = json.loads(raw_content)
-        except json.JSONDecodeError:
-            extracted_data = {"raw_output":raw_content}
+            async with client.stream("POST",settings.GROQ_BASE_URL,headers=headers,json=llm_payload) as response:
+                response.raise_for_status()
+                if response.status_code != 200:
+                    raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,detail=f"Extraction provider error: {response.text}")
+                await response.aread()
+                raw_content = response.json()["choices"][0]["message"]["content"]
+            try:
+                extracted_data = json.loads(raw_content)
+            except json.JSONDecodeError:
+                extracted_data = {"raw_output":raw_content}
+        except (httpx.HTTPStatusError,httpx.RequestError):
+            extracted_data = {"raw_output":"Failed to reach LLM gateway service"}
         latency = (time.perf_counter() - start_time) * 1000
         return ExtractionResponse(
             document_id=payload.document_id,
